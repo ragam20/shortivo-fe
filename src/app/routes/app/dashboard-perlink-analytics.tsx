@@ -1,103 +1,105 @@
 import { ContentLayout } from "@/components/layouts/content-layout";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
-import { H3, P } from "@/components/ui/typography";
 import { paths } from "@/config/paths";
-import { EngagementByDevice } from "@/features/analytics/components/engagements-by-device";
-import { EngagementByReferrer } from "@/features/analytics/components/engagements-by-referrer";
-import { EngagementOvertime } from "@/features/analytics/components/engagements-overtime";
+import {
+  EngagementByDevice,
+  Devices,
+} from "@/features/analytics/components/engagements-by-device";
+import {
+  EngagementByReferrer,
+  Referrers,
+} from "@/features/analytics/components/engagements-by-referrer";
+import {
+  EngagementOvertime,
+  Timeline,
+} from "@/features/analytics/components/engagements-overtime";
 import { FilterBoxAnalytics } from "@/features/analytics/components/filter-box-analytics";
-import { TotalClickCount } from "@/features/analytics/components/total-click-count";
+import {
+  TotalClickCount,
+  ClickStats,
+} from "@/features/analytics/components/total-click-count";
+import { PreviewNotice } from "@/features/analytics/components/analytics-preview";
+import {
+  dummyTotalClicks,
+  dummyEngagementByOvertime,
+  dummyEngagementByDevice,
+  dummyEngagementByReferrer,
+} from "@/features/analytics/data";
 import type { DateRange } from "@/types/types";
-import { XIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import Masonry from "react-masonry-css";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
+import { useLink } from "@/features/link/hooks/use-link";
+import { CopyAbleLinkText } from "@/components/ui/text/copyable-link-text";
 
-const masonryBreakpoints = {
-  default: 2,
-  1280: 1,
-};
-
-export const DashboardPerLinkAnalyticsRoute = () => {
-  const [currDateRange, setCurrDateRange] = useState<DateRange | undefined>(
-    undefined,
-  );
-  const [isFilterActive, setIsFilterActive] = useState<boolean>(false);
-
-  const handleClearFilters = () => {
-    setIsFilterActive(false);
-    setCurrDateRange(undefined);
-  };
-
+export function DashboardPerLinkAnalyticsRoute({
+  preview = false,
+}: {
+  preview?: boolean;
+}) {
+  const { linkId } = useParams();
+  const link = useLink(preview ? undefined : linkId);
+  const [range, setRange] = useState<DateRange>();
   return (
     <ContentLayout>
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-4 rounded-lg bg-white px-6 py-6 shadow-sm">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link to={paths.app.analytics.getHref()}>Analytics</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>Dashboard Analytics</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-
-          <div className="space-y-2">
-            <H3 className="text-4xl">Dashboard Analytics</H3>
-            <P className="max-w-2xl text-stone-600">
-              Review headline performance for the links highlighted in the
-              analytics overview.
-            </P>
-          </div>
-        </div>
-
-        <div className="flex gap-4 flex-wrap">
-          <FilterBoxAnalytics
-            className="w-fit"
-            onDateRangeChange={(v) => {
-              setIsFilterActive(true);
-              setCurrDateRange({
-                from: v.from,
-                to: v.to,
-              });
-            }}
-          />
-          {isFilterActive ? (
-            <Button
-              variant="outline"
-              className="py-5"
-              onClick={handleClearFilters}
-            >
-              <XIcon />
-              <p>Clear filter</p>
-            </Button>
-          ) : null}
-        </div>
-
-        <Masonry
-          breakpointCols={masonryBreakpoints}
-          className="-ml-6 flex w-auto"
-          columnClassName="space-y-8 pl-6 bg-clip-padding mb-8"
+      <div className="grid grid-cols-1 gap-5">
+        <Link
+          to={paths.app.analytics.getHref()}
+          className="flex w-fit items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"
         >
-          <TotalClickCount dateRange={currDateRange} />
-          <EngagementOvertime dateRange={currDateRange} />
-          <EngagementByDevice dateRange={currDateRange} />
-          <EngagementByReferrer dateRange={currDateRange} />
-        </Masonry>
+          <ArrowLeft className="size-4" />
+          Analytics
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 max-w-full">
+            <h1
+              className="page-title truncate"
+              title={link?.title ?? undefined}
+            >
+              {link?.title || "Link analytics"}
+            </h1>
+            {link && (
+              <CopyAbleLinkText text={link.shortURL} fontStyle="truncate" />
+            )}
+            {link === null && (
+              <p className="text-sm text-muted-foreground">
+                Link details are unavailable.
+              </p>
+            )}
+          </div>
+          {!preview && <FilterBoxAnalytics value={range} onChange={setRange} />}
+        </div>
+        {preview && <PreviewNotice />}
+        <section className="panel p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Clicks over time
+            </h2>
+            {preview ? (
+              <ClickStats clicks={dummyTotalClicks} />
+            ) : (
+              <TotalClickCount dateRange={range} />
+            )}
+          </div>
+          {preview ? (
+            <Timeline items={dummyEngagementByOvertime} />
+          ) : (
+            <EngagementOvertime dateRange={range} />
+          )}
+        </section>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {preview ? (
+            <>
+              <Devices items={dummyEngagementByDevice} />
+              <Referrers items={dummyEngagementByReferrer} />
+            </>
+          ) : (
+            <>
+              <EngagementByDevice dateRange={range} />
+              <EngagementByReferrer dateRange={range} />
+            </>
+          )}
+        </div>
       </div>
     </ContentLayout>
   );
-};
+}

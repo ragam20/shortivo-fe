@@ -1,34 +1,30 @@
 import { CalendarPicker } from "@/components/ui/calendar-picker";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
 import type { DateRange } from "@/types/types";
 
-type FilterBoxAnalyticsProps = {
-  className?: string;
-  onDateRangeChange: (date: DateRange) => void;
-};
-
-export const FilterBoxAnalytics = ({
-  className,
-  onDateRangeChange,
-}: FilterBoxAnalyticsProps) => {
+export function FilterBoxAnalytics({
+  value,
+  onChange,
+}: {
+  value?: DateRange;
+  onChange: (date?: DateRange) => void;
+}) {
   return (
-    <div
-      className={cn(
-        "w-full flex items-center overflow-auto md:flex-none gap-2",
-        className,
-      )}
-    >
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <CalendarPicker
+        value={value && { from: new Date(value.from), to: new Date(value.to) }}
         title="Filter by date"
-        onDateChange={(dateRange) => {
-          if (dateRange) {
-            onDateRangeChange({
-              from: dateRange?.from!.toISOString(),
-              to: dateRange?.to!.toISOString(),
-            });
-          }
+        onDateChange={({ from, to }) => {
+          onChange({ from: from.toISOString(), to: to.toISOString() });
         }}
       />
+      {value && (
+        <Button variant="ghost" onClick={() => onChange()}>
+          <X />
+          Clear filter
+        </Button>
+      )}
     </div>
   );
-};
+}

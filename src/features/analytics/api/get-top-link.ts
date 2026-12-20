@@ -9,6 +9,7 @@ export const getTopLink = (filter: string): Promise<ApiResponse<Link[]>> => {
 
 export const useTopLink = (limit: number, dateRange: DateRange | undefined) => {
   const [topLink, setTopLink] = useState<Link[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,6 +35,8 @@ export const useTopLink = (limit: number, dateRange: DateRange | undefined) => {
         if (err instanceof ApiError) {
           setError(err.message);
         }
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -42,6 +45,7 @@ export const useTopLink = (limit: number, dateRange: DateRange | undefined) => {
 
   return {
     topLink,
+    loading,
     error,
   };
 };

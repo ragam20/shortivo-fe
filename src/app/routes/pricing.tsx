@@ -1,38 +1,36 @@
-import { Separator } from "@/components/ui/separator";
-import { H1, H3, P } from "@/components/ui/typography";
+import { Brand } from "@/components/ui/brand";
 import { PricingList } from "@/features/pricing/components/pricing-list";
-import { X as XIcon } from "lucide-react";
-import { useNavigate } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
+import { useContext } from "react";
+import { AuthContext } from "@/lib/auth-context";
+import { paths } from "@/config/paths";
 
-export const PricingRoute = () => {
-  const navigate = useNavigate();
-
+export function PricingRoute() {
+  const signedIn = !!useContext(AuthContext)?.account;
   return (
-    <>
-      <div className="md:w-5xl px-4 mx-auto overflow-hidden">
-        <header className="py-4 flex items-center justify-between">
-          <H3 className="cursor-pointer text-primary">Shortivo</H3>
-          <XIcon
-            className="size-6 cursor-pointer"
-            onClick={() => {
-              navigate(-1);
-            }}
-          />
-        </header>
-
-        <Separator className="my-4" />
-
-        <main className="flex flex-col gap-14 w-full">
-          <div className="w-full mt-10 text-center">
-            <H1>
-              Create Impactful and Trackable Experience with The Shortivo
-              Connection Platform
-            </H1>
-            <P>Upgrade to unlock more value from your short links.</P>
-          </div>
-          <PricingList />
-        </main>
-      </div>
-    </>
+    <div className="min-h-svh bg-muted">
+      <header className="border-b bg-white">
+        <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between px-5 sm:px-8">
+          <Brand dashboard={signedIn} />
+          <Link
+            className="flex items-center gap-2 text-sm font-medium hover:text-primary"
+            to={signedIn ? paths.app.home.getHref() : paths.landing.path}
+          >
+            <ArrowLeft className="size-4" />
+            {signedIn ? "Dashboard" : "Home"}
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-5 py-14 sm:py-20">
+        <h1 className="text-center text-4xl font-bold tracking-[-.05em] sm:text-5xl">
+          Choose your plan
+        </h1>
+        <p className="mt-4 text-center text-lg text-muted-foreground">
+          Start free or get more links and click analytics with Plus.
+        </p>
+        <PricingList />
+      </main>
+    </div>
   );
-};
+}

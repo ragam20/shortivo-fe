@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Popover,
   PopoverContent,
@@ -26,32 +27,39 @@ export const MenuPopover = ({
   items,
   children: popoverTrigger,
 }: MenuPopoverProps) => {
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{popoverTrigger}</PopoverTrigger>
       <PopoverContent align="end" className="w-58">
         <ul className="flex flex-col gap-2">
           {items.map((item, index) => (
-            <li
-              key={index}
-              onClick={() => {
-                if (item.disabled) {
-                  return;
-                }
+            <li key={index}>
+              <button
+                type="button"
+                disabled={item.disabled}
+                onClick={() => {
+                  if (item.disabled) {
+                    return;
+                  }
 
-                item.onClick();
-              }}
-              className={`flex w-full items-center justify-between rounded px-2 py-1 ${
-                item.disabled
-                  ? "cursor-not-allowed text-stone-500"
-                  : "cursor-pointer hover:bg-muted"
-              }`}
-            >
-              <div className="flex items-center gap-1">
-                {item.icon && <item.icon className="size-3" />}
-                <p className="py-0.5">{item.label}</p>
-              </div>
-              {item.trailingIcon ? <item.trailingIcon className="size-3" /> : null}
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className={`flex w-full items-center justify-between rounded px-2 py-2 ${
+                  item.disabled
+                    ? "cursor-not-allowed text-stone-500"
+                    : "cursor-pointer hover:bg-muted"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {item.icon && <item.icon className="size-3" />}
+                  <p className="py-0.5">{item.label}</p>
+                </div>
+                {item.trailingIcon ? (
+                  <item.trailingIcon className="size-3" />
+                ) : null}
+              </button>
             </li>
           ))}
         </ul>

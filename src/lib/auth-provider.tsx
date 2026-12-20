@@ -1,3 +1,4 @@
+import { clearPendingUrl } from "@/features/link/pending-url";
 import type React from "react";
 import { useContext, useEffect, useState } from "react";
 import {
@@ -15,13 +16,6 @@ import { AuthContext } from "./auth-context";
 import { AuthLoadingOverlay } from "@/components/ui/auth-loading-overlay";
 
 type AuthAction = "idle" | "signin" | "signout" | "register";
-const signInDelayMs = 2500;
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,14 +23,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = async (data: SignInInput) => {
     try {
+      setAuthAction("signin");
       await signin(data);
 
       const account = await getAccount();
       setAccount(account);
-
-      setAuthAction("signin");
-
-      await wait(signInDelayMs);
     } catch (err) {
       setAccount(null);
 
@@ -48,12 +39,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const register = async (data: SignupInput) => {
     try {
+      setAuthAction("register");
       await signup(data);
 
       const account = await getAccount();
       setAccount(account);
-
-      setAuthAction("register");
     } catch (err) {
       setAccount(null);
 
@@ -70,6 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       await signout();
     } finally {
       setAccount(null);
+      clearPendingUrl();
       setAuthAction("idle");
     }
   };
@@ -93,11 +84,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const isAuthActionLoading = authAction !== "idle";
   const authActionLabel =
     authAction === "signin"
-      ? "Signing In"
+      ? "Signing in"
       : authAction === "signout"
-        ? "Signing Out"
+        ? "Signing out"
         : authAction === "register"
-          ? "Creating Account"
+          ? "Creating account"
           : "";
 
   return (
@@ -122,7 +113,7 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
 
   if (!auth || auth.isLoading) {
-    return null;
+    return <AuthLoadingOverlay label="Opening your workspace" />;
   }
 
   if (!auth?.account) {

@@ -11,7 +11,7 @@ export const RegisterRoute = () => {
 
   return (
     <>
-      <AuthLayout title="Register your account | Shortivo">
+      <AuthLayout register title="Register your account | Shortivo">
         <RegisterForm
           onSuccess={() => {
             trackEvent("sign_up", {
@@ -20,9 +20,6 @@ export const RegisterRoute = () => {
               redirect_to: redirectTo || paths.app.root.path,
             });
             navigate(redirectTo || paths.app.root.path, { replace: true });
-          }}
-          navigateTo={(path: string) => {
-            navigate(path);
           }}
         />
       </AuthLayout>

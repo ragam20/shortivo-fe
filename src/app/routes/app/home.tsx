@@ -1,19 +1,25 @@
 import { ContentLayout } from "@/components/layouts/content-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { H4, P } from "@/components/ui/typography";
+import { Link } from "react-router";
+import { paths } from "@/config/paths";
+import { readPendingUrl, clearPendingUrl } from "@/features/link/pending-url";
 import {
   createLink,
   createLinkInputSchema,
 } from "@/features/link/api/create-link";
+import { LinkRows } from "@/features/link/components/link-rows";
+import { useLinks } from "@/features/link/hooks/use-links";
 import { MonthLimitText } from "@/features/link/components/monthly-limit";
 import { getDomainName } from "@/utils/url-util";
-import { Link2, LoaderCircle, Sparkles } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Link2, LoaderCircle, ArrowRight } from "lucide-react";
+import { type FormEvent, useState, useEffect } from "react";
 import { toast } from "sonner";
 
 export const HomeRoute = () => {
-  const [url, setUrl] = useState("");
+  const recentLinks = useLinks(3);
+  const [url, setUrl] = useState(readPendingUrl);
+  useEffect(clearPendingUrl, []);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [monthLimitRefreshKey, setMonthLimitRefreshKey] = useState(0);
@@ -21,11 +27,7 @@ export const HomeRoute = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const parsed = createLinkInputSchema.safeParse({
-      url,
-      title: undefined,
-      description: undefined,
-    });
+    const parsed = createLinkInputSchema.safeParse({ url });
 
     if (!parsed.success) {
       setError(parsed.error.flatten().fieldErrors.url?.[0] ?? "Invalid URL");
@@ -36,14 +38,14 @@ export const HomeRoute = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await createLink({
+      await createLink({
         url: parsed.data.url,
         title: getDomainName(parsed.data.url),
       });
 
       setUrl("");
+      recentLinks.refetch();
       setMonthLimitRefreshKey((prev) => prev + 1);
-      toast.success(response.message);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to create link");
     } finally {
@@ -53,67 +55,82 @@ export const HomeRoute = () => {
 
   return (
     <ContentLayout>
-      <div className="rounded-lg bg-white px-8 py-8 shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-stone-200 pb-6 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-primary">
-              <Sparkles className="size-4" />
-              Quick Create
-            </div>
-            <H4>Create a short link quickly</H4>
-            <P className="max-w-2xl text-stone-600">
-              Paste a destination URL and Shortivo will generate a new short
-              link immediately. The title will be filled from the domain
-              automatically.
-            </P>
+      <h1 className="page-title">Create a short link</h1>
+      <div className="mt-7 grid gap-5 xl:grid-cols-[2fr_1fr]">
+        <form className="panel p-6 sm:p-8" noValidate onSubmit={handleSubmit}>
+          <label
+            htmlFor="destination"
+            className="text-lg font-semibold tracking-tight"
+          >
+            Destination URL
+          </label>
+          <div className="relative mt-4">
+            <Link2 className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="url"
+              className="pl-12"
+              value={url}
+              id="destination"
+              placeholder="https://example.com"
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError(null);
+              }}
+              aria-invalid={!!error}
+              aria-describedby="destination-note"
+              disabled={isSubmitting}
+            />
           </div>
-          <MonthLimitText refreshKey={monthLimitRefreshKey} />
-        </div>
-
-        <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
-          <div className="space-y-2">
-            <P className="font-bold text-stone-800">
-              Paste your destination URL
-            </P>
-            <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="relative flex-1">
-                <Link2 className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
-                <Input
-                  type="url"
-                  value={url}
-                  onChange={(event) => {
-                    setUrl(event.target.value);
-                    if (error) {
-                      setError(null);
-                    }
-                  }}
-                  placeholder="https://www.example.com"
-                  aria-invalid={error ? "true" : "false"}
-                  className="h-12 bg-stone-50 pl-11 text-sm"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <Button
-                type="submit"
-                size="lg"
-                className="h-12 px-5"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <LoaderCircle className="size-4 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  "Create short link"
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          <p
+            className={
+              error
+                ? "mt-2 text-sm text-destructive"
+                : "mt-2 text-sm text-muted-foreground"
+            }
+            aria-live="polite"
+            id="destination-note"
+          >
+            {error ||
+              "We’ll use the domain as the title. You can edit it later."}
+          </p>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-6 w-full sm:w-auto"
+          >
+            {isSubmitting ? (
+              <>
+                <LoaderCircle className="animate-spin" />
+                Creating…
+              </>
+            ) : (
+              "Create short link"
+            )}
+          </Button>
         </form>
+        <MonthLimitText refreshKey={monthLimitRefreshKey} />
       </div>
+      <p
+        role="status"
+        className="mt-4 text-sm font-medium text-emerald-700 empty:hidden"
+      >
+        {monthLimitRefreshKey > 0 && !url && "Short link created."}
+      </p>
+      <section className="mt-9">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold tracking-tight">Recent links</h2>
+          <Link
+            to={paths.app.links.getHref()}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          >
+            View all links <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <LinkRows
+          result={recentLinks}
+          emptyMessage="Your most recent links will appear here. Paste a URL above to create your first link."
+        />
+      </section>
     </ContentLayout>
   );
 };

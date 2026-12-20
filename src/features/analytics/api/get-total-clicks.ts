@@ -11,7 +11,7 @@ export const getTotalClicks = (
 
 export const useTotalClicks = (dateRange: DateRange | undefined) => {
   const [clicks, setClicks] = useState<GetClicks | null>(null);
-  const [errror, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const initTotalClicks = async () => {
@@ -40,6 +40,6 @@ export const useTotalClicks = (dateRange: DateRange | undefined) => {
 
   return {
     clicks,
-    errror,
+    error,
   };
 };
