@@ -1,95 +1,54 @@
-import type { DateRange } from "@/types/types";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  type ChartOptions,
-  type ChartData,
-} from "chart.js";
-import { useEffect, useRef } from "react";
-import { Bar } from "react-chartjs-2";
 import { useParams } from "react-router";
-import { useEngagementByReferrer } from "@/features/analytics/api/get-by-referrer";
+import { useEngagementByReferrer } from "../api/get-by-referrer";
+import type { DateRange } from "@/types/types";
+import type { GetTotalEngagementByReferer } from "@/types/api";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Title);
-
-const options: ChartOptions<"bar"> = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    tooltip: {
-      callbacks: {
-        label: (context): string => {
-          const value = context.raw;
-          return `  ${value}`;
-        },
-      },
-    },
-    legend: {
-      display: false,
-    },
-  },
-};
-
-type EngagementByReferrerProps = {
-  className?: string;
-  dateRange: DateRange | undefined;
-};
-
-export const EngagementByReferrer = ({
-  className,
-  dateRange,
-}: EngagementByReferrerProps) => {
-  const chartRef = useRef<ChartJS<"bar"> | null>(null);
+export function EngagementByReferrer({ dateRange }: { dateRange?: DateRange }) {
   const { linkId } = useParams();
   const { engagementByReferrers, error } = useEngagementByReferrer(
     linkId ?? "",
     dateRange,
   );
-
-  useEffect(() => {
-    return () => {
-      chartRef.current?.destroy();
-      chartRef.current = null;
-    };
-  }, []);
-
-  const data: ChartData<"bar"> = {
-    labels: engagementByReferrers.map((item) =>
-      item.referer?.trim() ? item.referer : "Unknown",
-    ),
-    datasets: [
-      {
-        data: engagementByReferrers.map((item) => item.clicks),
-
-        backgroundColor: "#4287f5",
-      },
-    ],
-  };
-
-  return (
-    <div className={className}>
-      <div className="w-full rounded-lg bg-white p-4 shadow-sm">
-        <h4 className="text-lg font-semibold">Engagement by Referrer</h4>
-        {error ? <p className="mt-2 text-sm text-red-500">{error}</p> : null}
-        <div className="w-full mt-6 flex flex-col h-54">
-          {engagementByReferrers.length > 0 ? (
-            <Bar
-              id="engagement-by-referrer"
-              data={data}
-              ref={chartRef}
-              options={options}
-            />
-          ) : (
-            <p className="text-sm text-stone-500">
-              No referrer data available.
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+  return error ? (
+    <p role="alert">Couldn’t load referrers.</p>
+  ) : (
+    <Referrers items={engagementByReferrers} />
   );
-};
+}
+export function Referrers({ items }: { items: GetTotalEngagementByReferer[] }) {
+  const max = Math.max(1, ...items.map((i) => i.clicks));
+  return (
+    <section className="panel p-6">
+      <h2 className="text-lg font-semibold tracking-tight">
+        Clicks by referrer
+      </h2>
+      {items.length ? (
+        <ul className="mt-5 space-y-2 text-sm">
+          {items
+            .toSorted((a, b) => b.clicks - a.clicks)
+            .map((item, i) => (
+              <li
+                key={i}
+                className="relative flex items-center justify-between gap-2 px-3 py-2"
+              >
+                <div
+                  className="absolute inset-y-0 left-0 rounded-md bg-accent"
+                  style={{ width: (item.clicks / max) * 100 + "%" }}
+                />
+                <span className="relative truncate" title={item.referer}>
+                  {item.referer?.trim() || "Unknown"}
+                </span>
+                <strong className="relative font-semibold tabular-nums">
+                  {item.clicks.toLocaleString()}
+                </strong>
+              </li>
+            ))}
+        </ul>
+      ) : (
+        <p className="mt-5 text-muted-foreground">
+          No referrer data for this period.
+        </p>
+      )}
+    </section>
+  );
+}

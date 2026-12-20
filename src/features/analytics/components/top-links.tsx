@@ -1,64 +1,82 @@
-import { Button } from "@/components/ui/button";
-import { H4 } from "@/components/ui/typography";
+import { Skeleton } from "@/components/ui/skeleton";
 import { paths } from "@/config/paths";
-import type { DateRange } from "@/types/types";
-import { ChartColumn as ChartColumnIcon } from "lucide-react";
-import { useNavigate } from "react-router";
+import { ChartNoAxesColumn, ChevronRight } from "lucide-react";
+import { Link } from "react-router";
 import { useTopLink } from "../api/get-top-link";
+import { LinkCount } from "./link-count";
+import type { DateRange } from "@/types/types";
+import type { Link as LinkData } from "@/types/api";
 
-type TopLinksProps = {
-  classname?: string;
-  dateRange: DateRange | undefined;
-};
-
-const DEFAULT_LIMIT_LINK = 3;
-
-export const TopLinks = ({ classname, dateRange }: TopLinksProps) => {
-  const navigate = useNavigate();
-  const { topLink } = useTopLink(DEFAULT_LIMIT_LINK, dateRange);
-
+export function AnalyticsOverview({ dateRange }: { dateRange?: DateRange }) {
+  const { topLink, error, loading } = useTopLink(3, dateRange);
   return (
-    <div className={classname}>
-      <H4>Top 3 links </H4>
+    <>
+      <LinkCount
+        dateRange={dateRange}
+        top={error ? undefined : topLink[0]?.shortURL}
+      />
+      {loading ? (
+        <Skeleton
+          role="status"
+          aria-label="Loading top links"
+          className="h-60 bg-white"
+        />
+      ) : error ? (
+        <p role="alert">Couldn’t load top links.</p>
+      ) : (
+        <RankedLinks links={topLink} />
+      )}
+    </>
+  );
+}
 
-      {topLink.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-4">
-          {topLink.map((link) => (
-            <li
-              key={link.id}
-              className="flex flex-col sm:flex-row sm:flex-nowrap gap-4 sm:gap-6 sm:items-center sm:justify-between w-full p-5 bg-white rounded-md"
-            >
-              <div className="flex flex-col flex-1 ">
-                <H4 className="">{link.shortURL}</H4>
-                <p className="text-stone-400">{link.originalURL}</p>
-              </div>
-
-              <div className="flex flex-col items-center justify-center">
-                <h5 className="font-semibold text-stone-700">
-                  {link.clickCount}
-                </h5>
-                <p className="text-sm">Total clicks</p>
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={() => {
-                  navigate(
-                    paths.app.analytics.perlink.getHref(link.id.toString()),
-                  );
-                }}
-                className="flex gap-2 items-center border-primary/40"
+export function RankedLinks({
+  links,
+  preview = false,
+}: {
+  links: Pick<LinkData, "id" | "shortURL" | "originalURL" | "clickCount">[];
+  preview?: boolean;
+}) {
+  return (
+    <section className="panel">
+      <h2 className="border-b px-5 py-5 text-lg font-semibold tracking-tight sm:px-6">
+        Top links by clicks
+      </h2>
+      {links.length ? (
+        <ol className="divide-y">
+          {links.map((link) => (
+            <li key={link.id}>
+              <Link
+                to={
+                  preview
+                    ? paths.app.analytics.preview.getHref()
+                    : paths.app.analytics.perlink.getHref(String(link.id))
+                }
+                className="flex items-center gap-3 p-5 hover:bg-muted sm:gap-5 sm:px-6"
               >
-                <ChartColumnIcon className="size-4" />
-              </Button>
+                <ChartNoAxesColumn className="hidden size-5 text-primary sm:block" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-primary">
+                    {link.shortURL}
+                  </p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground">
+                    {link.originalURL}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold tabular-nums">
+                    {link.clickCount.toLocaleString()}
+                  </p>
+                  <p className="text-sm text-muted-foreground">Clicks</p>
+                </div>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       ) : (
-        <div className="mt-6 rounded-md bg-white p-6 text-sm text-stone-600">
-          No matching results.
-        </div>
+        <p className="p-6 text-muted-foreground">No links for this period.</p>
       )}
-    </div>
+    </section>
   );
-};
+}

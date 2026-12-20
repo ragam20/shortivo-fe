@@ -23,6 +23,6 @@ export const dummyEngagementByReferrer: GetTotalEngagementByReferer[] = [
   },
   {
     referer: "direct",
-    clicks: 640,
+    clicks: 810,
   },
 ];

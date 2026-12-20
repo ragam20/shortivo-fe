@@ -26,10 +26,8 @@ const DetailRow = ({
   children: React.ReactNode;
 }) => {
   return (
-    <div className="grid gap-1 rounded-lg border border-stone-200 bg-stone-50 p-4">
-      <Small className="font-medium uppercase tracking-wide text-stone-500">
-        {label}
-      </Small>
+    <div className="grid min-w-0 grid-cols-1 gap-1 wrap-anywhere">
+      <Small className="font-medium text-muted-foreground">{label}</Small>
       {children}
     </div>
   );
@@ -44,28 +42,28 @@ export const ViewLinkDetailDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl gap-5 bg-white p-6">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-xl">Link detail</DialogTitle>
+          <DialogTitle>Link details</DialogTitle>
           <DialogDescription>
-            Review the selected link information before taking further action.
+            Copy your short link or open the destination.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-5">
           <DetailRow label="Title">
             <p className="text-sm font-medium text-stone-900">{link.title}</p>
           </DetailRow>
 
-          <DetailRow label="Short url">
+          <DetailRow label="Short URL">
             <CopyAbleLinkText
               text={link.shortURL}
               className="text-sm"
-              fontStyle="font-medium text-blue-700"
+              fontStyle="font-medium"
             />
           </DetailRow>
 
-          <DetailRow label="Original url">
+          <DetailRow label="Destination URL">
             <a
               href={link.originalURL}
               target="_blank"
@@ -89,7 +87,7 @@ export const ViewLinkDetailDialog = ({
               </p>
             </DetailRow>
 
-            <DetailRow label="Last update">
+            <DetailRow label="Last updated">
               <p className="text-sm text-stone-700">
                 {formatDateTimeCompact(new Date(link.updatedAt))}
               </p>
@@ -98,7 +96,7 @@ export const ViewLinkDetailDialog = ({
         </div>
 
         <DialogFooter
-          className="bg-transparent p-0 pt-1"
+          className="m-0 bg-transparent p-0 pt-4"
           showCloseButton={false}
         >
           <Button

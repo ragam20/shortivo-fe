@@ -45,7 +45,7 @@ export const AppPagination = ({
 
   return (
     <Pagination className={cn(className)}>
-      <PaginationContent>
+      <PaginationContent className="flex-wrap justify-center">
         {/* Previous */}
         <PaginationItem>
           <PaginationPrevious

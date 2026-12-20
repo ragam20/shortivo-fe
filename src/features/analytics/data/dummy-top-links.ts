@@ -1,20 +1,20 @@
 export const dummyTopLinks = [
   {
     id: 1,
-    shortURL: "shortivo.ly/ABCD123",
-    originalURL: "www.google.com",
-    clickCount: 400,
+    shortURL: "shortivo.ly/summer",
+    originalURL: "https://example.com/events/summer-2026",
+    clickCount: 2500,
   },
   {
     id: 2,
-    shortURL: "shortivo.ly/xYz123",
-    originalURL: "www.google.com",
-    clickCount: 300,
+    shortURL: "shortivo.ly/launch",
+    originalURL: "https://example.com/newsletter/product-launch",
+    clickCount: 1128,
   },
   {
     id: 3,
-    shortURL: "shortivo.ly/QWerD123",
-    originalURL: "www.google.com",
-    clickCount: 300,
+    shortURL: "shortivo.ly/studio",
+    originalURL: "https://example.com/design/selected-work",
+    clickCount: 814,
   },
 ];

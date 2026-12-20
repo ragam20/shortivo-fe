@@ -2,13 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form/form";
 import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useState } from "react";
 import {
   createLink,
@@ -18,15 +17,15 @@ import {
 import { toast } from "sonner";
 import { getDomainName } from "@/utils/url-util";
 
-type CreateLinkPopoverProps = {
+type CreateLinkDialogProps = {
   children: React.ReactNode;
   onSuccess: () => void | Promise<void>;
 };
 
-export const CreateLinkPopover = ({
-  children: popoverTrigger,
+export const CreateLinkDialog = ({
+  children: trigger,
   onSuccess,
-}: CreateLinkPopoverProps) => {
+}: CreateLinkDialogProps) => {
   const [open, setOpen] = useState(false);
 
   const onSubmit = async (data: createLinkInput) => {
@@ -36,10 +35,10 @@ export const CreateLinkPopover = ({
         title: data.title || getDomainName(data.url),
       };
 
-      const resp = await createLink(payload);
+      await createLink(payload);
       await onSuccess();
 
-      toast.info(resp.message);
+      toast.success("Short link created");
 
       setOpen(false);
     } catch (err) {
@@ -48,67 +47,61 @@ export const CreateLinkPopover = ({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{popoverTrigger}</PopoverTrigger>
-      <PopoverContent align="end" className="w-88 gap-4 rounded-2xl p-5">
-        <PopoverHeader>
-          <PopoverTitle className="text-base font-semibold">
-            Create a new link
-          </PopoverTitle>
-        </PopoverHeader>
-
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <div>
+          <DialogTitle>Create a short link</DialogTitle>
+          <DialogDescription className="mt-2">
+            Add a title and description to find this link later.
+          </DialogDescription>
+        </div>
         <Form
-          id="create-link-input"
-          className="my-4"
+          className="grid gap-5"
           schema={createLinkInputSchema}
           onSubmit={onSubmit}
         >
-          {({ register, errors }) => (
+          {({ register, errors, state }) => (
             <>
-              <FormField label="title" error={errors.title}>
+              <FormField label="Destination URL" error={errors.url}>
                 <Input
-                  id="create-link-title"
-                  placeholder="My awesome link"
-                  {...register("title")}
-                />
-              </FormField>
-
-              <FormField label="url" error={errors.url}>
-                <Input
-                  id="create-link-url"
+                  type="url"
                   placeholder="https://example.com"
                   {...register("url")}
                 />
               </FormField>
-
-              <FormField label="description" error={errors.description}>
+              <FormField label="Title (optional)" error={errors.title}>
+                <Input
+                  placeholder="Defaults to the domain name"
+                  {...register("title")}
+                />
+              </FormField>
+              <FormField
+                label="Description (optional)"
+                error={errors.description}
+              >
                 <textarea
-                  id="create-link-description"
                   placeholder="Add a short description"
-                  className={cn(
-                    "min-h-28 w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-                    "resize-none border focus-visible:ring-primary/10",
-                  )}
+                  className="min-h-24 resize-y rounded-lg border border-input p-3 text-base focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/15 focus-visible:outline-none md:text-sm"
                   {...register("description")}
                 />
               </FormField>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={state.isSubmitting}>
+                  {state.isSubmitting ? "Creating…" : "Create link"}
+                </Button>
+              </div>
             </>
           )}
         </Form>
-
-        <div className="flex justify-end gap-2 ">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" form="create-link-input">
-            Submit
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 };
