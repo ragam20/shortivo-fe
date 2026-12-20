@@ -13,14 +13,10 @@ export function UserAvatar({ user, size: sz, className }: AppAvatarProps) {
 
   return (
     <Avatar className={className} size={sz}>
-      <AvatarImage
-        src={user.imgURL ? user.imgURL : ""}
-        alt="user avatar"
-        className="grayscale"
-      />
+      <AvatarImage src={user.imgURL || undefined} alt="user avatar" />
       <AvatarFallback
         style={{ backgroundColor: bgColor }}
-        className="text-white font-medium"
+        className="text-foreground font-semibold"
       >
         {initials}
       </AvatarFallback>

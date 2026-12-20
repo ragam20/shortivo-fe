@@ -4,14 +4,17 @@ import { z } from "zod";
 
 export const createLinkInputSchema = z.object({
   title: z.string().optional(),
-  url: z.string().refine((val) => {
-    try {
-      new URL(val);
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Invalid URL"),
+  url: z
+    .string()
+    .trim()
+    .refine((val) => {
+      try {
+        const url = new URL(val);
+        return /^https?:\/\//i.test(val) && !!url.hostname;
+      } catch {
+        return false;
+      }
+    }, "Enter a full URL starting with https:// or http://"),
   description: z.string().optional(),
 });
 export type createLinkInput = z.infer<typeof createLinkInputSchema>;

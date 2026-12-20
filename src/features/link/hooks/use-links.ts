@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GetLinkList } from "../api/get-links";
 import type { ApiResponse, Link } from "@/types/api";
 
@@ -18,13 +12,14 @@ export type FilterParams = {
   limit?: number;
 };
 
-export const useLinks = () => {
+export const useLinks = (pageSize = LINKS_PER_PAGE) => {
+  const [error, setError] = useState(false);
   const [links, setLinks] = useState<Link[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [filterParams, setFilterParams] = useState<FilterParams>({
     page: 1,
-    limit: LINKS_PER_PAGE,
+    limit: pageSize,
   });
 
   const isFilterActive = useMemo(() => {
@@ -35,36 +30,20 @@ export const useLinks = () => {
     );
   }, [filterParams]);
 
-  const applyResponse = (resp: ApiResponse<Link[]>) => {
+  const applyResponse = (resp: ApiResponse<Link[]>, limit: number) => {
     setLinks(resp.data);
 
     const nextTotalPages =
       resp.meta?.totalPage ??
       Math.max(
         1,
-        Math.ceil((resp.meta?.totalItem ?? resp.data.length) / LINKS_PER_PAGE),
+        Math.ceil((resp.meta?.totalItem ?? resp.data.length) / limit),
       );
 
     setTotalPages(nextTotalPages);
   };
 
-  const loadLinks = async (nextPage: number) => {
-    setIsLoading(true);
-
-    try {
-      setFilterParams(() => ({ page: nextPage }));
-      const q = buildQuery(filterParams);
-      const resp = await GetLinkList(q);
-      applyResponse(resp);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateFilters = (
-    setFilterParams: Dispatch<SetStateAction<FilterParams>>,
-    updates: Partial<FilterParams>,
-  ) => {
+  const updateFilters = (updates: Partial<FilterParams>) => {
     setFilterParams((prev) => ({
       ...prev,
       ...updates,
@@ -85,7 +64,10 @@ export const useLinks = () => {
           return;
         }
 
-        applyResponse(resp);
+        setError(false);
+        applyResponse(resp, filterParams.limit ?? LINKS_PER_PAGE);
+      } catch {
+        if (!isCancelled) setError(true);
       } finally {
         if (!isCancelled) {
           setIsLoading(false);
@@ -102,13 +84,13 @@ export const useLinks = () => {
 
   return {
     links,
+    error,
     totalPages,
     isLoading,
     filterParams,
     isFilterActive,
-    setFilterParams,
     updateFilters,
-    refetch: () => loadLinks(filterParams.page!),
+    refetch: () => setFilterParams((prev) => ({ ...prev })),
   };
 };
 

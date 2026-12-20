@@ -4,7 +4,7 @@ type ContentLayoutProps = {
 
 export const ContentLayout = ({ children }: ContentLayoutProps) => {
   return (
-    <div className="mx-auto py-8 w-full px-4 sm:max-w-2xl md:max-w-3xl xl:max-w-5xl">
+    <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-8 lg:px-12 lg:py-10">
       {children}
     </div>
   );

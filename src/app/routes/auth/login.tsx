@@ -15,9 +15,6 @@ export const LoginRoute = () => {
           onSuccess={() => {
             navigate(redirectTo || paths.app.root.path, { replace: true });
           }}
-          navigateTo={(path: string) => {
-            navigate(path);
-          }}
         />
       </AuthLayout>
     </>

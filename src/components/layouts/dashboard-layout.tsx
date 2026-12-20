@@ -1,200 +1,101 @@
-import type React from "react";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-} from "../ui/sidebar";
-import { H3 } from "../ui/typography";
+import { Sidebar, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
+import { Brand } from "../ui/brand";
 import { Head } from "../seo/head";
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import { paths } from "@/config/paths";
 import {
-  ChartLine,
+  ChartNoAxesColumn,
   Link2,
-  Mail,
-  HomeIcon,
-  type LucideProps,
+  House,
+  ChevronDown,
+  Layers,
 } from "lucide-react";
-import { Button } from "../ui/button";
-import { NavLink, useLocation, useNavigate } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { UserAvatar } from "../ui/avatar/user-avatar";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { AvatarPopOver } from "../ui/popover/popover-avatar";
 import { AuthContext } from "@/lib/auth-context";
-import { PLAN } from "@/types/types";
 import { useSidebar } from "@/hooks/use-sidebar";
 
-type DashboardMenu = {
-  title: string;
-  icon: React.ForwardRefExoticComponent<
-    Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
-  >;
-  href: string;
-  end: boolean;
-};
-
-const dashboardMenus: DashboardMenu[] = [
-  { title: "Home", icon: HomeIcon, href: paths.app.home.getHref(), end: true },
-  { title: "Links", icon: Link2, href: paths.app.links.getHref(), end: false },
+const menus = [
+  { title: "Home", icon: House, href: paths.app.home.getHref() },
+  { title: "Links", icon: Link2, href: paths.app.links.getHref() },
   {
     title: "Analytics",
-    icon: ChartLine,
+    icon: ChartNoAxesColumn,
     href: paths.app.analytics.getHref(),
-    end: false,
   },
 ];
-
-type DashboardLayoutProps = {
-  children: React.ReactNode;
-};
-
-export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
-  const [openSidebar, setOpenSidebar] = useState(true);
-  const { pathname } = useLocation();
-  const isMobile = useIsMobile();
-  const currMenu =
-    dashboardMenus.find((menu) =>
-      menu.end ? menu.href === pathname : pathname.startsWith(menu.href),
-    ) ?? dashboardMenus[0];
-  const showHeaderTitle = isMobile || !openSidebar;
-
-  const navigate = useNavigate();
-  const ctx = useContext(AuthContext);
-  const account = ctx?.account;
-
-  if (!ctx || !account) {
-    return null;
-  }
-
+function Navigation() {
+  const { setOpenMobile } = useSidebar();
   return (
-    <div className="min-h-screen bg-primary/10 overflow-hidden">
-      <SidebarProvider
-        open={openSidebar}
-        onOpenChange={(state: boolean) => {
-          setOpenSidebar(state);
-        }}
-      >
-        <AppSidebar />
-
-        <Head
-          title={`${currMenu.title} | Shortivo`}
-          description={currMenu.title}
-        />
-
-        <div className="w-full ">
-          <header className="sticky top-0 z-20 w-full border-b bg-white shadow-sm">
-            <div className="flex min-h-14 items-center justify-between px-4 py-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <SidebarTrigger className="shrink-0 md:absolute md:top-10 md:left-0" />
-                {showHeaderTitle && (
-                  <H3 className="ml-4 truncate text-primary transition-opacity duration-200">
-                    Shortivo
-                  </H3>
-                )}
-              </div>
-
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  variant={"outline"}
-                  onClick={() => {
-                    navigate(paths.pricing.path);
-                  }}
-                  className="cursor-pointer rounded-sm border-2 border-primary px-3 py-2 font-bold text-primary/80 hover:bg-primary hover:text-white md:px-5 md:py-4"
-                >
-                  {account?.plan?.title != PLAN.FREE
-                    ? account?.plan?.title
-                    : "UPGRADE"}
-                </Button>
-
-                <Button
-                  onClick={() => {}}
-                  variant={"outline"}
-                  className="cursor-pointer"
-                >
-                  <Mail className="size-5 text-stone-500" />
-                </Button>
-
-                <AvatarPopOver
-                  account={account}
-                  logout={() => {
-                    ctx.logout();
-                  }}
-                >
-                  <UserAvatar user={account.user} className="cursor-pointer" />
-                </AvatarPopOver>
-              </div>
-            </div>
-          </header>
-
-          <main>{children}</main>
-        </div>
-      </SidebarProvider>
-    </div>
-  );
-};
-
-function AppSidebar() {
-  const { isMobile, setOpenMobile } = useSidebar();
-
-  return (
-    <Sidebar collapsible="icon" className="group">
-      <SidebarHeader className="bg-white border-b-2">
-        <H3 className="text-primary my-auto px-4 py-8 text-3xl group-data-[collapsible=icon]:hidden">
-          Shortivo
-        </H3>
-      </SidebarHeader>
-      <SidebarContent className="bg-white">
-        <SidebarMenu className="p-4 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:py-8">
-          {dashboardMenus.map((item) => {
-            return (
-              <SidebarMenuItem key={item.title}>
-                <NavLink
-                  to={item.href}
-                  end={item.end}
-                  onClick={() => {
-                    if (isMobile) setOpenMobile(false);
-                  }}
-                  className="w-full"
-                >
-                  {({ isActive }) => (
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={item.title}
-                      className={`
-                             h-10 text-md rounded-xl px-5
-                             group-data-[collapsible=icon]:mx-auto
-                             group-data-[collapsible=icon]:size-10
-                             group-data-[collapsible=icon]:justify-center
-                             group-data-[collapsible=icon]:px-0
-                             group-data-collapsible:my-1
-                              ${
-                                isActive
-                                  ? "bg-primary/80 text-white hover:bg-primary/80 hover:text-white group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:text-primary/80"
-                                  : "text-stone-800 hover:bg-primary/20 hover:text-stone-800"
-                              }`}
-                    >
-                      <div className="flex items-center w-full">
-                        <span className="flex size-8 items-center justify-center rounded-lg transition-colors group-data-[collapsible=icon]:size-10">
-                          <item.icon className="size-4 group-data-[collapsible=icon]:size-6" />
-                        </span>
-
-                        <span className="group-data-[collapsible=icon]:hidden">
-                          {item.title}
-                        </span>
-                      </div>
-                    </SidebarMenuButton>
-                  )}
-                </NavLink>
-              </SidebarMenuItem>
-            );
-          })}
-        </SidebarMenu>
-      </SidebarContent>
+    <Sidebar collapsible="icon">
+      <div className="flex h-[72px] items-center justify-between border-b px-6 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <Brand dashboard />
+        <SidebarTrigger className="md:hidden" />
+      </div>
+      <nav className="space-y-1.5 px-4 py-7 group-data-[collapsible=icon]:px-3">
+        {menus.map(({ title, href, icon: Icon }) => (
+          <NavLink
+            key={href}
+            onClick={() => setOpenMobile(false)}
+            title={title}
+            aria-label={title}
+            to={href}
+            end={title === "Home"}
+            className="flex h-12 items-center gap-3 rounded-xl px-4 text-[15px] font-medium text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-primary group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          >
+            <Icon className="size-5" />
+            <span className="group-data-[collapsible=icon]:hidden">
+              {title}
+            </span>
+          </NavLink>
+        ))}
+      </nav>
     </Sidebar>
+  );
+}
+export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const ctx = useContext(AuthContext);
+  const { pathname } = useLocation();
+  const current =
+    menus.findLast((item) => pathname.startsWith(item.href)) ?? menus[0];
+  if (!ctx?.account) return null;
+  const { account } = ctx;
+  return (
+    <SidebarProvider className="bg-muted">
+      <Head title={current.title + " | Shortivo"} description={current.title} />
+      <Navigation />
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-20 flex h-[72px] items-center gap-2 border-b bg-white px-3 sm:gap-3 sm:px-6">
+          <SidebarTrigger />
+          <span className="hidden border-l pl-5 text-sm font-medium text-muted-foreground md:block">
+            Workspace
+          </span>
+          <div className="md:hidden">
+            <Brand dashboard />
+          </div>
+          <Link
+            to={paths.pricing.path}
+            className="ml-auto flex items-center gap-1.5 max-[370px]:hidden rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-primary/15"
+          >
+            <Layers className="size-4" />
+            {account.plan?.title || "Plans"}
+            <span className="hidden sm:inline">
+              {account.plan ? "plan" : ""}
+            </span>
+          </Link>
+          <AvatarPopOver account={account} logout={ctx.logout}>
+            <span className="flex items-center gap-2">
+              <UserAvatar user={account.user} />
+              <span className="hidden max-w-40 truncate text-sm font-medium lg:block">
+                {account.user.username}
+              </span>
+              <ChevronDown className="hidden size-4 text-muted-foreground sm:block" />
+            </span>
+          </AvatarPopOver>
+        </header>
+        <main>{children}</main>
+      </div>
+    </SidebarProvider>
   );
 }

@@ -1,279 +1,219 @@
+import { useContext, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
+import {
+  ArrowRight,
+  ChartNoAxesColumn,
+  Folders,
+  Link2,
+  Menu,
+  WandSparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AuthLoadingOverlay } from "@/components/ui/auth-loading-overlay";
-import { H3, H4, P } from "@/components/ui/typography";
-import React, { useContext, useEffect, useRef, useState } from "react";
-import { Drawer } from "@/components/ui/drawer/drawer";
-import { Input } from "@/components/ui/input";
-import { Link, useNavigate } from "react-router";
+import { Brand } from "@/components/ui/brand";
+import { LinkArt } from "@/components/ui/link-art";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { paths } from "@/config/paths";
 import { AuthContext } from "@/lib/auth-context";
-import { BadgeCheckIcon, Menu as MenuIC, X as XIC } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { createLinkInputSchema } from "@/features/link/api/create-link";
+import { pendingUrlKey } from "@/features/link/pending-url";
 
-const landingRedirectDelayMs = 2000;
+const features = [
+  {
+    icon: WandSparkles,
+    color: "bg-accent text-primary",
+    title: "Shorten in seconds",
+    body: "Turn a long URL into a link that’s easy to copy and share.",
+  },
+  {
+    icon: Folders,
+    color: "bg-[#e5f5f2] text-[#097e70]",
+    title: "Stay organized",
+    body: "Name your links and find them by title or creation date.",
+  },
+  {
+    icon: ChartNoAxesColumn,
+    color: "bg-[#fff0e3] text-[#c8601b]",
+    title: "Track every click",
+    body: "See where clicks come from and which devices people use with Plus.",
+  },
+];
 
-export const Landing = () => {
-  const refCard = useRef<HTMLDivElement>(null);
-  const [openDrawer, setOpenDrawer] = useState(false);
-  const navigate = useNavigate();
-
+export function Landing() {
   const auth = useContext(AuthContext);
-
-  const isRedirecting = !auth?.isLoading && !!auth?.account;
-
-  const trackLandingSelection = (itemId: string, source: string) => {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  if (auth?.account) return <Navigate to={paths.app.home.getHref()} replace />;
+  function track(item_id: string, source: string) {
     trackEvent("select_content", {
       content_type: "landing_cta",
-      item_id: itemId,
+      item_id,
       source,
     });
-  };
-
-  const navigateFromLanding = (
-    path: string,
-    itemId: string,
-    source: string,
-  ) => {
-    trackLandingSelection(itemId, source);
-    navigate(path);
-  };
-
-  useEffect(() => {
-    if (!isRedirecting) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      navigate(paths.app.root.path, { replace: true });
-    }, landingRedirectDelayMs);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [isRedirecting, navigate]);
-
-  if (isRedirecting) {
-    return <AuthLoadingOverlay label="Opening Dashboard" />;
   }
-
-  const handleMove = (e: React.MouseEvent) => {
-    const rect = refCard.current!.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const rotateX = (y / rect.height - 0.5) * 30;
-    const rotateY = (x / rect.width - 0.5) * -30;
-
-    refCard.current!.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-  };
-
-  const resetMove = () => {
-    refCard.current!.style.transform = "rotateX(0) rotateY(0)";
-  };
-
-  return (
-    <>
-      {openDrawer && (
-        <Drawer open={openDrawer} setOpen={setOpenDrawer}>
-          <div className="p-4 flex items-center justify-between">
-            <H3
-              className="text-primary"
-              onClick={() => {
-                navigate(paths.landing.path);
-              }}
-            >
-              Shortivo
-            </H3>
-            <XIC
-              className="size-6"
-              onClick={() => setOpenDrawer(!openDrawer)}
-            />
-          </div>
-
-          <div className="mt-24">
-            <ul className="text-center flex flex-col gap-8">
-              <li onClick={() => {}}>
-                <H3>Features</H3>
-              </li>
-              <li
-                onClick={() => {
-                  navigateFromLanding(
-                    paths.pricing.path,
-                    "pricing",
-                    "mobile_drawer",
-                  );
-                }}
-              >
-                <H3>Pricing</H3>
-              </li>
-              <li onClick={() => {}}>
-                <H3>Docs</H3>
-              </li>
-            </ul>
-          </div>
-
-          <div className="min-w-xs absolute bottom-0 w-full h-36 shadow-[0_-4px_10px_rgba(0,0,0,0.1)]">
-            <div className="p-6 flex flex-col gap-4">
-              <Button
-                variant={"outline"}
-                className="w-full py-5 text-md active:bg-gray-100"
-                onClick={() => {
-                  navigateFromLanding(
-                    paths.auth.login.path,
-                    "sign_in",
-                    "mobile_drawer",
-                  );
-                }}
-              >
-                Sign in
-              </Button>
-              <Button
-                className="w-full py-5 font-bold text-md active:bg-primary/80"
-                onClick={() => {
-                  navigateFromLanding(
-                    paths.auth.register.path,
-                    "sign_up",
-                    "mobile_drawer",
-                  );
-                }}
-              >
-                Sign up
-              </Button>
-            </div>
-          </div>
-        </Drawer>
-      )}
-
-      <header>
-        <nav className="md:4xl xl:w-7xl md:mx-auto h-16 p-4 flex items-center justify-between">
-          <div>
-            <H3 className="text-primary cursor-pointer">Shortivo</H3>
-          </div>
-          <div className="hidden md:flex md:gap-16 md:items-center md:mt-1 ">
-            <Link className="cursor-pointer" to={""}>
-              <H4 className="text-md font-medium">Features</H4>
-            </Link>
-            <Link
-              onClick={() =>
-                trackLandingSelection("pricing", "desktop_header")
-              }
-              className="cursor-pointer"
-              to={paths.pricing.path}
-            >
-              <H4 className="text-md font-medium">Pricing</H4>
-            </Link>
-            <Link className="cursor-pointer" to={""}>
-              <H4 className="text-md font-medium">Docs</H4>
-            </Link>
-          </div>
-          <div className="hidden md:flex md:gap-2 gap-4">
-            <Button
-              variant={"outline"}
-              className="py-5 px-4"
-              onClick={() => {
-                navigateFromLanding(
-                  paths.auth.login.path,
-                  "sign_in",
-                  "desktop_header",
-                );
-              }}
-            >
-              Sign in
-            </Button>
-            <Button
-              className="py-5 px-4 font-bold"
-              onClick={() => {
-                navigateFromLanding(
-                  paths.auth.register.path,
-                  "get_started",
-                  "desktop_header",
-                );
-              }}
-            >
-              Get Started
-            </Button>
-          </div>
-
-          <MenuIC
-            className="size-5 md:hidden"
-            onClick={() => {
-              setOpenDrawer(!openDrawer);
-            }}
-          />
-        </nav>
-      </header>
-
-      <main>
-        <section
-          id="hero-section"
-          className="lg:w-5xl xl:w-7xl lg:mx-auto px-2 mt-16 lg:mt-24 lg:4xl flex flex-col items-center lg:items-stretch gap-8 lg:gap-4 lg:flex-row lg:justify-between"
+  function navigation(mobile: boolean) {
+    const source = mobile ? "mobile_drawer" : "desktop_header";
+    return (
+      <>
+        <a
+          href="#features"
+          onClick={() => setOpen(false)}
+          className="hover:text-primary"
         >
-          <div className="text-center lg:text-start">
-            <H3 className="text-4xl">A Better Way to Manage Your Links</H3>
-            <P>
-              Create memorable short links, customize link, and measure
-              engagement with built-in analytics.
-            </P>
-
-            <div className="mt-8">
-              <p className="font-bold">
-                Get started for free. With the free plan, you can:{" "}
-              </p>
-              <ul className="mt-4 flex flex-col lg:block items-center">
-                <li className="flex items-center gap-1">
-                  <BadgeCheckIcon className="size-4" />
-                  customize 3 link per month
-                </li>
-
-                <li className="flex items-center gap-1">
-                  <BadgeCheckIcon className="size-4" />
-                  create 10 short links each month
-                </li>
-
-                <li className="flex items-center gap-1">
-                  <BadgeCheckIcon className="size-4" />
-                  enjoy unlimited clicks
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div
-            ref={refCard}
-            onMouseMove={handleMove}
-            onMouseLeave={resetMove}
-            className="md:w-2xl w-full shadow-[0_0_10px_rgba(0,0,0,0.1)] mb-4 transition-transform duration-200 ease-out will-change-transform"
+          Features
+        </a>
+        <Link
+          to={paths.pricing.path}
+          onClick={() => track("pricing", source)}
+          className="hover:text-primary"
+        >
+          Pricing
+        </Link>
+        <Link
+          to={paths.auth.login.path}
+          onClick={() => track("sign_in", source)}
+          className="hover:text-primary md:ml-auto"
+        >
+          Sign in
+        </Link>
+        <Button asChild>
+          <Link
+            to={paths.auth.register.path}
+            onClick={() => track(mobile ? "sign_up" : "get_started", source)}
           >
-            <div className="p-4">
-              <H3>Shorten a long link</H3>
-              <Input
-                className="w-full focus-visible:ring-primary/10 border-primary py-5 mt-4"
-                placeholder="https://www.example.com"
-              />
+            Get started free
+          </Link>
+        </Button>
+      </>
+    );
+  }
+  return (
+    <div className="flex min-h-svh flex-col">
+      <header className="border-b border-border/70">
+        <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between px-5 sm:px-8">
+          <Brand />
+          <nav className="ml-16 hidden flex-1 items-center gap-9 text-[15px] font-medium md:flex">
+            {navigation(false)}
+          </nav>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
               <Button
-                onClick={() => {
-                  navigateFromLanding(
-                    paths.auth.login.path,
-                    "get_free_link",
-                    "hero_card",
-                  );
-                }}
-                className="mt-4 px-6 py-5 after:content-['→']"
+                variant="ghost"
+                size="icon"
+                aria-label="Open navigation"
+                className="md:hidden"
               >
-                Get your free link
+                <Menu className="size-6" />
               </Button>
-            </div>
+            </SheetTrigger>
+            <SheetContent aria-describedby={undefined} className="p-6">
+              <SheetTitle>Shortivo</SheetTitle>
+              <nav className="mt-6 flex flex-col gap-7 font-medium">
+                {navigation(true)}
+              </nav>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </header>
+      <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-5 sm:px-8">
+        <section className="grid flex-1 items-center gap-6 py-12 lg:grid-cols-2 lg:gap-12 lg:py-16">
+          <div className="mx-auto w-full max-w-xl">
+            <h1 className="text-[clamp(2.65rem,5.65vw,5rem)] leading-[1.03] font-bold tracking-[-.065em]">
+              Short links.
+              <br />
+              Bigger impact.
+            </h1>
+            <p className="mt-6 max-w-[28rem] text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              Shorten long URLs, manage your links, and see what gets clicked.
+              All in one place.
+            </p>
+            <form
+              className="mt-9"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = createLinkInputSchema.shape.url.safeParse(
+                  new FormData(e.currentTarget).get("url"),
+                );
+                if (!parsed.success) {
+                  setError(parsed.error.issues[0].message);
+                  return;
+                }
+                try {
+                  sessionStorage.setItem(pendingUrlKey, parsed.data);
+                } catch {
+                  setError(
+                    "Enable browser storage or sign in first to shorten this link.",
+                  );
+                  return;
+                }
+                track("get_free_link", "hero_card");
+                navigate(paths.auth.login.path);
+              }}
+            >
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-input bg-white p-2 shadow-[0_6px_24px_#3623670d] focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+                <Link2 className="ml-2 size-5 text-muted-foreground" />
+                <input
+                  aria-label="Destination URL"
+                  type="url"
+                  name="url"
+                  placeholder="Paste a long URL here"
+                  className="h-12 min-w-0 flex-1 px-1 outline-none"
+                  onChange={() => setError("")}
+                  aria-invalid={!!error}
+                  aria-describedby="url-note"
+                />
+                <Button size="lg" className="w-full sm:w-auto">
+                  Shorten link <ArrowRight />
+                </Button>
+              </div>
+              <p
+                id="url-note"
+                aria-live="polite"
+                className={`mt-3 text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}
+              >
+                {error ||
+                  "Sign in or create a free account to finish shortening your link."}
+              </p>
+            </form>
+          </div>
+          <div className="mx-auto w-full max-w-xl">
+            <LinkArt />
           </div>
         </section>
-
-        <div className="w-full h-36" />
+        <section
+          id="features"
+          aria-label="Features"
+          className="grid gap-8 border-t py-10 md:grid-cols-3 md:py-12"
+        >
+          {features.map(({ icon: Icon, color, title, body }) => (
+            <div className="flex gap-4 md:flex-col lg:flex-row" key={title}>
+              <div
+                className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${color}`}
+              >
+                <Icon className="size-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight">
+                  {title}
+                </h2>
+                <p className="mt-1 max-w-[32ch] text-[15px] leading-6 text-muted-foreground">
+                  {body}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
       </main>
-
-      <footer className="absolute w-full bottom-0 h-16 bg-primary mt-4">
-        <p className="text-white text-center mt-4">
-          © {new Date().getFullYear()} Shortivo. All rights reserved.
-        </p>
+      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} Shortivo. All rights reserved.
       </footer>
-    </>
+    </div>
   );
-};
+}

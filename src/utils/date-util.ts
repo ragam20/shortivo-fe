@@ -1,4 +1,3 @@
-import type { DateRange } from "react-day-picker";
 import type { DateRange as Range } from "@/types/types";
 
 export function getLast7DaysRange(): Range {
@@ -40,14 +39,6 @@ export function formatDateTimeCompact(date: Date): string {
   return `${dayName} ${month} ${day} ${year} ${hours}:${minutes}`;
 }
 
-export function formatDateToString(date: Date, separator: string): string {
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-
-  return `${year}${separator}${month}${separator}${day}`;
-}
-
 export function toDateRange(value: string): { from: Date; to: Date } {
   const to = new Date();
   const from = new Date();
@@ -65,35 +56,6 @@ export function toDateRange(value: string): { from: Date; to: Date } {
   }
 
   return { from, to };
-}
-
-export function toDateTimeRangeISOString(range: DateRange) {
-  if (!range.from) {
-    return {};
-  }
-
-  const from = new Date(range.from);
-  from.setHours(0, 0, 0, 0);
-
-  let to: Date | undefined;
-
-  if (range.to) {
-    to = new Date(range.to);
-    to.setHours(23, 59, 59, 999);
-  }
-
-  return {
-    from: from.toISOString(),
-    to: to?.toISOString(),
-  };
-}
-
-export function formatDateMMYY(dateStr: string) {
-  const date = new Date(dateStr);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${month}/${day}`;
 }
 
 export function isValidDateRange(

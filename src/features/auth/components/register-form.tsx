@@ -1,25 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { Form, FormField, PasswordFormField } from "@/components/ui/form/form";
 import { Input } from "@/components/ui/input";
-import { H3, P } from "@/components/ui/typography";
 import { z } from "zod";
-import googleICPath from "@/assets/ic_google_color.svg";
 import { useContext, useState } from "react";
-import { paths } from "@/config/paths";
 import { AuthContext } from "@/lib/auth-context";
-import { env } from "@/config/env";
 
 const passwordRules = [
   {
-    label: "Must be at least 5 characters",
+    label: "At least 5 characters",
     test: (val: string) => val.length >= 5,
   },
   {
-    label: "Contains a number",
+    label: "One number",
     test: (val: string) => /[0-9]/.test(val),
   },
   {
-    label: "Contains upppercase",
+    label: "One uppercase letter",
     test: (val: string) => /[A-Z]/.test(val),
   },
 ];
@@ -48,8 +44,11 @@ const passwordSchema = z.string().superRefine((val, ctx) => {
 });
 
 const schema = z.object({
-  username: z.string().min(4, "Username is required"),
-  email: z.string().nonempty("Email is required").email("Invalid email"),
+  username: z.string().min(4, "Use at least 4 characters"),
+  email: z
+    .string()
+    .nonempty("Email is required")
+    .email("Enter a valid email address"),
   password: passwordSchema,
 });
 
@@ -57,10 +56,9 @@ type RegisterFormValues = z.infer<typeof schema>;
 
 type RegisterForm = {
   onSuccess: () => void;
-  navigateTo: (path: string) => void;
 };
 
-export const RegisterForm = ({ onSuccess, navigateTo }: RegisterForm) => {
+export const RegisterForm = ({ onSuccess }: RegisterForm) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showCheckList, setShowCheckList] = useState(false);
   const [errMessage, setErrMessage] = useState<string | null>(null);
@@ -77,116 +75,74 @@ export const RegisterForm = ({ onSuccess, navigateTo }: RegisterForm) => {
     try {
       await ctx.register(data);
       onSuccess();
-    } catch (err: unknown) {
+    } catch (err) {
       setErrMessage(
-        err instanceof Error ? err.message : "Something went wrong",
+        (err instanceof Error && err.message) ||
+          "Unable to continue. Please try again.",
       );
     }
   };
 
-  const handleGoogleLogin = () => {
-    window.location.assign(`${env.API_URL}/auth/google`);
-  };
-
   return (
-    <div>
-      <div>
-        <H3 className="text-center xl:text-left">
-          Get started - create your account
-        </H3>
-        <P className="text-center text-sm xl:text-left mt-1">
-          Already part of us?{" "}
-          <span
-            className="text-blue-400 cursor-pointer"
-            onClick={() => {
-              navigateTo(paths.auth.login.path);
-            }}
-          >
-            Log in
-          </span>
-        </P>
-      </div>
-
-      <div className="my-10">
-        <Button
-          type="button"
-          variant={"outline"}
-          className="border w-full py-5 flex gap-1"
-          disabled={ctx?.isAuthActionLoading}
-          onClick={() => {
-            handleGoogleLogin();
-          }}
+    <>
+      {errMessage && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg bg-destructive/5 p-3 text-sm text-destructive"
         >
-          <img src={googleICPath} className="size-4" />
-          Google
-        </Button>
-        <div className="flex items-center gap-4 my-4 w-full mt-8">
-          <div className="flex-1 border-t-2 border-muted" />
-          <span className="text-xs text-muted-foreground font-medium">OR</span>
-          <div className="flex-1 border-t-2 border-muted" />
-        </div>
-      </div>
-
-      {errMessage && <p className="text-red-500 mb-6">{errMessage}</p>}
-
-      <Form id="register-form" schema={schema} onSubmit={onSubmit}>
-        {({ register, errors, watch, state }) => {
-          const password = watch("password", "");
-          const checks = checkPassword(password);
-
-          return (
-            <>
-              <FormField label="Username" error={errors.username}>
-                <Input {...register("username")} />
-              </FormField>
-
-              <FormField label="Email" error={errors.email}>
-                <Input type="email" {...register("email")} />
-              </FormField>
-
-              <PasswordFormField
-                label="Password"
-                error={errors.password}
-                showPassword={showPassword}
-                setShowPassword={setShowPassword}
-              >
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  {...register("password")}
-                  onFocus={() => setShowCheckList(true)}
-                />
-              </PasswordFormField>
-
-              {state.touchedFields && showCheckList && (
-                <ul className="mt-2 space-y-1">
-                  {checks.map((c, i) => (
-                    <li
-                      key={i}
-                      className={
-                        c.isValid
-                          ? "text-green-500"
-                          : errors.password
-                            ? "text-red-500"
-                            : "text-gray-500"
-                      }
-                    >
-                      {c.isValid ? "✔" : "✖"} {c.label}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          );
-        }}
+          {errMessage}
+        </p>
+      )}
+      <Form className="grid gap-5" schema={schema} onSubmit={onSubmit}>
+        {({ register, errors, watch, state }) => (
+          <>
+            <FormField label="Username" error={errors.username}>
+              <Input autoComplete="username" {...register("username")} />
+            </FormField>
+            <FormField label="Email" error={errors.email}>
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                autoComplete="email"
+                {...register("email")}
+              />
+            </FormField>
+            <PasswordFormField
+              label="Password"
+              error={errors.password}
+              showPassword={showPassword}
+              setShowPassword={setShowPassword}
+            >
+              <Input
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                {...register("password")}
+                onFocus={() => setShowCheckList(true)}
+                aria-describedby="password-rules"
+              />
+            </PasswordFormField>
+            {showCheckList && (
+              <ul id="password-rules" className="-mt-2 space-y-1 text-sm">
+                {checkPassword(watch("password", "")).map((check) => (
+                  <li
+                    key={check.label}
+                    className={
+                      check.isValid
+                        ? "text-emerald-700"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {check.isValid ? "✓" : "○"} {check.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button type="submit" size="lg" disabled={state.isSubmitting}>
+              {state.isSubmitting ? "Please wait…" : "Create account"}
+            </Button>
+          </>
+        )}
       </Form>
-      <Button
-        type="submit"
-        form="register-form"
-        className="my-4 w-full py-5"
-        disabled={ctx?.isAuthActionLoading}
-      >
-        Create account
-      </Button>
-    </div>
+    </>
   );
 };
